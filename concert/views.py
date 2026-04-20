@@ -7,14 +7,27 @@ from django.urls import reverse
 from django.contrib.auth.hashers import make_password
 
 from concert.forms import LoginForm, SignUpForm
-from concert.models import Concert, ConcertAttending
+from concert.models import Concert, ConcertAttending, User
 import requests as req
 
 
 # Create your views here.
 
-def signup(request):
-    pass
+def signup(request):    
+    if request.method == 'POST':
+        user = request.POST
+        username = user['username']
+        password = user['password']
+        try:
+            existing_user = User.objects.filter(username=username).first()
+            if existing_user:
+                return render(request, 'signup.html', {'form': SignUpForm, 'message': "user already exist"})
+            new_user = User.objects.create(username=username, password=make_password(password))
+            login(request, new_user)
+            return HttpResponseRedirect(reverse('index'))
+        except User.DoesNotExist:
+            return render(request, 'signup.html', {'form': SignUpForm})
+    return render(request, 'signup.html', {'form': SignUpForm})
 
 
 def index(request):
