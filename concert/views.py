@@ -80,7 +80,22 @@ def logout_view(request):
 
 
 def concerts(request):
-    pass
+    user = request.user
+    if user.is_authenticated:
+        lst_of_concert = []
+        concert_objects = Concert.objects.all()
+        for concert_obj in concert_objects:
+            try:
+                status = concert_obj.attendee.filter(user=user).first().attending
+            except:
+                status = "-"
+            lst_of_concert.append({
+            "concert": concert_obj,
+            "status": status
+            })
+        return render(request, "concerts.html", {"concerts": lst_of_concert})
+    else:
+        return render(request, "login.html", {"form": LoginForm})
 
 
 def concert_detail(request, id):
