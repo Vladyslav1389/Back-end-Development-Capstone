@@ -7,14 +7,27 @@ from django.urls import reverse
 from django.contrib.auth.hashers import make_password
 
 from concert.forms import LoginForm, SignUpForm
-from concert.models import Concert, ConcertAttending
+from concert.models import Concert, ConcertAttending, User
 import requests as req
 
 
 # Create your views here.
 
-def signup(request):
-    pass
+def signup(request):    
+    if request.method == 'POST':
+        user = request.POST
+        username = user['username']
+        password = user['password']
+        try:
+            existing_user = User.objects.filter(username=username).first()
+            if existing_user:
+                return render(request, 'signup.html', {'form': SignUpForm, 'message': "user already exist"})
+            new_user = User.objects.create(username=username, password=make_password(password))
+            login(request, new_user)
+            return HttpResponseRedirect(reverse('index'))
+        except User.DoesNotExist:
+            return render(request, 'signup.html', {'form': SignUpForm})
+    return render(request, 'signup.html', {'form': SignUpForm})
 
 
 def index(request):
@@ -22,24 +35,67 @@ def index(request):
 
 
 def songs(request):
-    # songs = {"songs":[]}
-    # return render(request, "songs.html", {"songs": [insert list here]})
-    pass
+    songs = {"songs":[]}
+    dummy_data = [
+        {"id":1,"title":"duis faucibus accumsan odio curabitur convallis",
+         "lyrics":"Morbi non lectus. Aliquam sit amet diam in magna bibendum imperdiet. Nullam orci pede, venenatis non, sodales sed, tincidunt eu, felis."}
+         ]
+
+    return render(request, "songs.html", {"songs": dummy_data})
+    
 
 
 def photos(request):
-    # photos = []
-    # return render(request, "photos.html", {"photos": photos})
-    pass
+    photos = [{
+    "id": 1,
+    "pic_url": "http://dummyimage.com/136x100.png/5fa2dd/ffffff",
+    "event_country": "United States",
+    "event_state": "District of Columbia",
+    "event_city": "Washington",
+    "event_date": "11/16/2022"
+}]
+
+    return render(request, "photos.html", {"photos": photos})
+    
 
 def login_view(request):
-    pass
+    if request.method == "POST":
+        username = request.POST.get("username")
+        password = request.POST.get("password")
+        try:
+            user = User.objects.get(username=username)
+
+            if user.check_password(password):
+                login(request, user)
+                return HttpResponseRedirect(reverse("index"))
+        except User.DoesNotExist:
+            return render(request, "login.html", {"form": LoginForm})
+    return render(request, "login.html", {"form": LoginForm})
+
 
 def logout_view(request):
-    pass
+    logout(request)
+    return HttpResponseRedirect(reverse("login"))
+
+
 
 def concerts(request):
-    pass
+    user = request.user
+    if user.is_authenticated:
+        lst_of_concert = []
+        concert_objects = Concert.objects.all()
+        for concert_obj in concert_objects:
+            try:
+                status = concert_obj.attendee.filter(user=user).first().attending
+            except:
+                status = "-"
+            lst_of_concert.append({
+            "concert": concert_obj,
+            "status": status
+            })
+        return render(request, "concerts.html", {"concerts": lst_of_concert})
+    else:
+        return render(request, "login.html", {"form": LoginForm})
 
 
 def concert_detail(request, id):
